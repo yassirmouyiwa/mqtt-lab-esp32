@@ -2,4 +2,6 @@
 
 void mqttInit();
 void mqttUpdate();
-bool mqttPublish(const char* topic, const char* payload);
+bool mqttConnected();
+unsigned long mqttSession();   // change a chaque (re)connexion au broker
+bool mqttPublish(const char* topic, const char* payload, bool retained = false);

@@ -2,6 +2,7 @@
 #include <WiFi.h>
 #include "telemetry.h"
 #include "mqtt_lab.h"
+#include "timing.h"
 
 static const char* TOPIC_UPTIME = "lab/esp32/uptime";
 static const char* TOPIC_RSSI   = "lab/esp32/rssi";
@@ -10,15 +11,6 @@ static const char* TOPIC_HEAP   = "lab/esp32/heap";
 static unsigned long lastUptime = 0;
 static unsigned long lastRssi   = 0;
 static unsigned long lastHeap   = 0;
-
-static bool due(unsigned long &last, unsigned long interval) {
-  unsigned long now = millis();
-  if (now - last >= interval) {
-    last = now;
-    return true;
-  }
-  return false;
-}
 
 void telemetryUpdate() {
   char buf[16];
