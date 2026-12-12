@@ -27,7 +27,7 @@ static void logLine(int level, const char* tag, const char* fmt, ...) {
 
 // ---------- Configuration ----------
 const unsigned long MQTT_RETRY_INTERVAL_MS = 10000;
-const int32_t  TCP_TIMEOUT_MS = 500;      // broker eteint : ne fige pas l'alarme
+const int32_t  TCP_TIMEOUT_MS = 1500;     // assez pour un WiFi lent, sans figer longtemps l'alarme
 const uint16_t MQTT_TIMEOUT_S = 2;
 static unsigned long lastBrokerAttempt = 0;
 static bool          firstAttempt = true;
