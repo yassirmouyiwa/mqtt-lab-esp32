@@ -1,30 +1,35 @@
 #include <WiFi.h>
 #include <Arduino.h>
 #include "secrets.h"
+#include "timing.h"
 #include "wifi_lab.h"
 
-const unsigned long WIFI_TIMEOUT_MS = 15000;
+const unsigned long WIFI_RETRY_INTERVAL_MS = 15000;
 
-bool connectWiFi() {
+static unsigned long lastAttempt = 0;
+static bool wasConnected = false;
+
+void wifiInit() {
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
+  lastAttempt = millis();
+  Serial.println("WiFi : connexion...");
+}
 
-  Serial.print("Connexion");
-  unsigned long start = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - start < WIFI_TIMEOUT_MS) {
-    delay(500);
-    Serial.print(".");
+bool wifiUpdate() {
+  bool connected = WiFi.status() == WL_CONNECTED;
+
+  if (connected != wasConnected) {
+    wasConnected = connected;
+    lastAttempt = millis();   // laisse d'abord sa chance a la reconnexion automatique
+    if (connected) Serial.printf("WiFi : connecte, IP : %s\n", WiFi.localIP().toString().c_str());
+    else           Serial.println("WiFi : connexion perdue");
   }
-  Serial.println();
 
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.print("Connected successfully, IP : ");
-    Serial.println(WiFi.localIP());
-    return true;
+  if (!connected && due(lastAttempt, WIFI_RETRY_INTERVAL_MS)) {
+    Serial.println("WiFi : nouvelle tentative");
+    WiFi.disconnect();
+    WiFi.begin(WIFI_SSID, WIFI_PASS);
   }
-
-  Serial.print("Echec apres ");
-  Serial.print(WIFI_TIMEOUT_MS / 1000);
-  Serial.println(" s");
-  return false;
+  return connected;
 }

@@ -2,8 +2,10 @@
 #include <PubSubClient.h>
 #include <WiFi.h>
 #include <stdarg.h>
+#include "config.h"
 #include "mqtt_lab.h"
 #include "secrets.h"
+#include "station.h"
 
 // ---------- Journal (Serial) ----------
 // 1 = erreurs | 2 = + evenements (connexion, commandes, LED) | 3 = + telemetrie
@@ -25,15 +27,28 @@ static void logLine(int level, const char* tag, const char* fmt, ...) {
 
 // ---------- Configuration ----------
 const unsigned long MQTT_RETRY_INTERVAL_MS = 10000;
+const int32_t  TCP_TIMEOUT_MS = 500;      // broker eteint : ne fige pas l'alarme
+const uint16_t MQTT_TIMEOUT_S = 2;
 static unsigned long lastBrokerAttempt = 0;
+static bool          firstAttempt = true;
+static unsigned long session = 0;
+
+#ifndef MQTT_USER                         // definis dans secrets.h si besoin
+#define MQTT_USER nullptr
+#define MQTT_PASS nullptr
+#endif
 
 const IPAddress BROKER_IP(BROKER_ADDR);   // defini dans secrets.h
 const uint16_t  BROKER_PORT = 1883;
 
 static const char*   TOPIC_CMD_LED   = "lab/esp32/cmd/led";
 static const char*   TOPIC_STATE_LED = "lab/esp32/state/led";
-static const size_t  CMD_MAX_LEN     = 16;   // '\0' inclus
-static const uint8_t PIN_LED         = 4;
+static const char*   TOPIC_CMD_ALL       = "lab/esp32/cmd/#";
+static const char*   TOPIC_CMD_ALARM     = "lab/esp32/cmd/alarm";
+static const char*   TOPIC_CMD_THRESHOLD = "lab/esp32/cmd/threshold";
+static const char*   TOPIC_CMD_MESSAGE   = "lab/esp32/cmd/message";
+static const char*   TOPIC_ONLINE        = "lab/esp32/state/online";
+static const size_t  CMD_MAX_LEN     = 33;   // '\0' inclus : 2 lignes de LCD
 
 static bool ledOn = false;
 
@@ -43,7 +58,7 @@ static PubSubClient client(wiClient);
 // ---------- LED ----------
 static void setLed(bool on) {
   ledOn = on;
-  digitalWrite(PIN_LED, on ? HIGH : LOW);
+  digitalWrite(PIN_LED_CMD, on ? HIGH : LOW);
 }
 
 // Publie l'etat reel de la LED, en retained
@@ -68,6 +83,23 @@ static void onMessage(char* topic, byte* payload, unsigned int length) {
   buf[length] = '\0';
   LOG_INFO("RX", "%s = \"%s\"", topic, buf);
 
+  if (strcmp(topic, TOPIC_CMD_ALARM) == 0) {
+    if (!stationCmdAlarm(buf)) LOG_ERR("commande alarme inconnue : \"%s\"", buf);
+    return;
+  }
+  if (strcmp(topic, TOPIC_CMD_THRESHOLD) == 0) {
+    if (!stationCmdThreshold(buf)) LOG_ERR("seuil invalide : \"%s\"", buf);
+    return;
+  }
+  if (strcmp(topic, TOPIC_CMD_MESSAGE) == 0) {
+    stationCmdMessage(buf);
+    return;
+  }
+  if (strcmp(topic, TOPIC_CMD_LED) != 0) {
+    LOG_ERR("topic inconnu : %s", topic);
+    return;
+  }
+
   if (strcmp(buf, "on") == 0) {
     setLed(true);
   } else if (strcmp(buf, "off") == 0) {
@@ -83,31 +115,43 @@ static void onMessage(char* topic, byte* payload, unsigned int length) {
 
 // ---------- Connexion ----------
 static bool connectBroker() {
-  if (!client.connect("esp32-s3-01")) {
+  // Ouvre la connexion TCP nous-memes pour borner l'attente ; PubSubClient la reutilise
+  if (!wiClient.connect(BROKER_IP, BROKER_PORT, TCP_TIMEOUT_MS)) {
+    LOG_ERR("broker injoignable : %s:%u", BROKER_IP.toString().c_str(), BROKER_PORT);
+    return false;
+  }
+  // Last Will : le broker publie "0" a notre place si la carte disparait
+  if (!client.connect("esp32-s3-01", MQTT_USER, MQTT_PASS, TOPIC_ONLINE, 0, true, "0")) {
     LOG_ERR("connexion broker echouee, state = %d", client.state());
     return false;
   }
   LOG_INFO("MQTT", "connecte a %s:%u", BROKER_IP.toString().c_str(), BROKER_PORT);
 
   // Session propre : on se reabonne a chaque connexion
-  if (!client.subscribe(TOPIC_CMD_LED)) {
-    LOG_ERR("subscribe echoue : %s", TOPIC_CMD_LED);
+  if (!client.subscribe(TOPIC_CMD_ALL)) {
+    LOG_ERR("subscribe echoue : %s", TOPIC_CMD_ALL);
     client.disconnect();
     return false;
   }
-  LOG_INFO("MQTT", "abonne a %s", TOPIC_CMD_LED);
+  LOG_INFO("MQTT", "abonne a %s", TOPIC_CMD_ALL);
 
+  session++;
+  client.publish(TOPIC_ONLINE, "1", true);
   publishLedState();   // l'etat reel apres chaque (re)connexion
   return true;
 }
 
 // ---------- API publique ----------
-bool mqttPublish(const char* topic, const char* payload) {
+bool mqttConnected() { return client.connected(); }
+
+unsigned long mqttSession() { return session; }
+
+bool mqttPublish(const char* topic, const char* payload, bool retained) {
   if (!client.connected()) {
     LOG_DBG("TX", "%s ignore : broker non connecte", topic);
     return false;
   }
-  if (!client.publish(topic, payload)) {
+  if (!client.publish(topic, payload, retained)) {
     LOG_ERR("publish echoue : %s", topic);
     return false;
   }
@@ -116,18 +160,19 @@ bool mqttPublish(const char* topic, const char* payload) {
 }
 
 void mqttInit() {
-  pinMode(PIN_LED, OUTPUT);
+  pinMode(PIN_LED_CMD, OUTPUT);
   setLed(false);                     // etat connu au demarrage
   client.setServer(BROKER_IP, BROKER_PORT);
+  client.setSocketTimeout(MQTT_TIMEOUT_S);
   client.setCallback(onMessage);
-  connectBroker();
 }
 
 void mqttUpdate() {
   if (!client.connected()) {
-    if (millis() - lastBrokerAttempt >= MQTT_RETRY_INTERVAL_MS) {
-      lastBrokerAttempt = millis();
+    if (firstAttempt || millis() - lastBrokerAttempt >= MQTT_RETRY_INTERVAL_MS) {
+      firstAttempt = false;
       connectBroker();
+      lastBrokerAttempt = millis();
     }
   } else {
     client.loop();
