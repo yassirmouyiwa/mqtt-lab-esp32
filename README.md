@@ -27,12 +27,13 @@ LED verte : désarmée. Jaune : armement (clignote) ou armée (fixe). Rouge clig
 |---|---|
 | LED | GPIO 5 (MQTT, bleue), 14 (verte), 12 (jaune), 13 (rouge) → résistance 220-330 Ω → LED → GND |
 | Joystick (optionnel, désactivé) | **+5V → 3V3** (pas 5 V), GND, VRx → 4, VRy → 7, SW → 6 |
-| HC-SR04 | VCC → 5V, GND, TRIG → 15, ECHO → **pont diviseur** → 16 |
+| HC-SR04 | VCC → **3V3**, GND, TRIG → 15, ECHO → 16 |
 | Module IR | VCC → 3V3, GND, OUT → 17 |
 | Buzzer | + → résistance ~100-220 Ω → 18, − → GND |
 | LCD (module I2C au dos) | GND, VCC → 3V3, SDA et SCL → deux broches parmi 8, 9, 10, 11 (détectées) |
 
-> **ECHO sort du 5 V et les broches de l'ESP32-S3 ne supportent que 3,3 V.**
+> Le HC-SR04 de ce montage fonctionne en 3,3 V. Un modèle qui exige du 5 V sort du 5 V sur ECHO,
+> que l'ESP32-S3 ne supporte pas : il faut alors un pont diviseur.
 > `ECHO ── 1 kΩ ──┬── GPIO 16` puis `┴── 2 kΩ ── GND` (toute paire de rapport 1:2 convient).
 
 Laisse le cavalier sur les 2 broches de l'autre côté du module : il alimente le rétroéclairage.
@@ -76,5 +77,5 @@ Ne publie pas les commandes avec `-r` : le broker les rejouerait à chaque recon
 ## Limites
 
 - Sans authentification sur Mosquitto, n'importe qui sur le réseau peut désarmer l'alarme.
-  Renseigner `MQTT_USER` / `MQTT_PASS` dans `secrets.h` ; le trafic reste en clair (pas de TLS).
+  `bash outils/securiser-mqtt.sh` l'active (puis Upload) ; le trafic reste en clair (pas de TLS).
 - Après une coupure de courant, la station redémarre désarmée, avec le seuil par défaut.

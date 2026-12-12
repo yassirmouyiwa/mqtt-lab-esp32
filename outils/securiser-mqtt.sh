@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Active l'authentification sur Mosquitto : un compte pour la carte, un pour le PC.
+# Active l'authentification sur Mosquitto : un compte pour la carte, le PC et le telephone.
 # A lancer SANS sudo (il le demande lui-meme) : bash outils/securiser-mqtt.sh
-# Les mots de passe sont generes au hasard et jamais affiches.
+# Les mots de passe sont generes au hasard. Seul celui du telephone est affiche, car il
+# faut le recopier dans son appli MQTT.
 set -euo pipefail
 umask 077
 
@@ -23,10 +24,11 @@ sudo -v
 
 MDP_CARTE="$(openssl rand -hex 16)"
 MDP_PC="$(openssl rand -hex 16)"
+MDP_TEL="$(openssl rand -hex 6)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
 # 1. Broker
-printf 'esp32:%s\npc:%s\n' "$MDP_CARTE" "$MDP_PC" > "$TMP/passwd"
+printf 'esp32:%s\npc:%s\ntelephone:%s\n' "$MDP_CARTE" "$MDP_PC" "$MDP_TEL" > "$TMP/passwd"
 mosquitto_passwd -U "$TMP/passwd"          # remplace les mots de passe par leur empreinte
 printf 'listener 1883\nallow_anonymous false\npassword_file %s\n' "$PASSWD" > "$TMP/lab.conf"
 
@@ -50,3 +52,7 @@ done
 printf '\n#define MQTT_USER "esp32"\n#define MQTT_PASS "%s"\n' "$MDP_CARTE" >> "$SECRETS"
 
 echo "OK. Il reste a envoyer le code sur la carte (Upload) : d'ici la, elle est refusee."
+echo
+echo "A saisir dans l'appli MQTT du telephone (note-le, il ne sera plus affiche) :"
+echo "  utilisateur : telephone"
+echo "  mot de passe : $MDP_TEL"
