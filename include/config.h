@@ -4,7 +4,7 @@
 // ---------- Materiel branche ----------
 // Mets 0 pour tout ce qui n'est pas encore cable : une entree en l'air donne
 // des valeurs aleatoires (surtout le joystick).
-#define HAS_ULTRASON  0
+#define HAS_ULTRASON  1
 #define HAS_IR        1
 #define HAS_JOYSTICK  0
 // 1 = l'axe VRy du joystick est en panne : seul VRx (broche 4) est lu, il change de page
@@ -25,7 +25,7 @@ const uint8_t PIN_JOY_Y      = 4;    // X et Y croises : joystick tenu tourne d'
 const uint8_t PIN_JOY_SW     = 6;
 
 const uint8_t PIN_TRIG       = 15;
-const uint8_t PIN_ECHO       = 16;   // via pont diviseur, ECHO sort du 5 V !
+const uint8_t PIN_ECHO       = 16;   // direct car HC-SR04 alimente en 3V3 ; en 5 V : pont diviseur !
 const uint8_t PIN_IR         = 17;
 const uint8_t PIN_BUZZER     = 18;
 
