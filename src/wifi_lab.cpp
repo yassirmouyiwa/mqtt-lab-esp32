@@ -11,6 +11,7 @@ static bool wasConnected = false;
 
 void wifiInit() {
   WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);   // la veille WiFi ajoute des centaines de ms de latence
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   lastAttempt = millis();
   Serial.println("WiFi : connexion...");

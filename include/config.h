@@ -9,7 +9,7 @@
 #define HAS_JOYSTICK  0
 // 1 = l'axe VRy du joystick est en panne : seul VRx (broche 4) est lu, il change de page
 #define JOY_ONE_AXIS  1
-#define HAS_BUZZER    0
+#define HAS_BUZZER    1
 #define HAS_LCD       1
 
 // ---------- Broches (ESP32-S3) ----------
