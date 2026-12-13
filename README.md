@@ -82,7 +82,7 @@ les droits : la carte publie ses états sans pouvoir envoyer de commande, le PC 
 sans pouvoir falsifier un état. La clé privée de l'autorité (`~/.config/mqtt-lab/ca.key`) reste sur le PC.
 
 Le chemin jusque-là : [version en clair](docs/01-version-en-clair.md), puis
-[mots de passe](docs/02-mots-de-passe.md).
+[mots de passe](docs/02-mots-de-passe.md), puis [TLS](docs/03-tls.md).
 
 ## Démo hors de chez soi
 
