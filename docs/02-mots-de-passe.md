@@ -1,6 +1,6 @@
 # Version 2 : comptes et mots de passe
 
-État du projet **après** `outils/securiser-mqtt.sh`, observé avec Wireshark le 13/12/2026.
+État du projet **après** l'ajout des comptes (script `securiser-mqtt.sh`, remplacé depuis par `outils/activer-tls.sh`), observé avec Wireshark le 13/12/2026.
 Le réseau et les appareils sont les mêmes que dans la [version 1](01-version-en-clair.md).
 
 ## Ce qui a changé
