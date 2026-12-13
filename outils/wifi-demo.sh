@@ -71,10 +71,17 @@ case "${1:-}" in
   off)
     eteindre; echo "WiFi $NOM eteint." ;;
   etat)
-    if ip -4 -o addr | grep -qF " $IP/"; then echo "WiFi $NOM : allume"; else echo "WiFi $NOM : eteint"; fi
+    if ip -4 -o addr | grep -qF " $IP/"; then
+      echo "WiFi $NOM : allume"
+      echo "Appareils sur le WiFi :"
+      ip neigh show dev "$(carte_wifi)" | awk '/^10\.42\.0\./ && !/FAILED|INCOMPLETE/ {print "  " $1}' | grep . || echo "  aucun"
+    else
+      echo "WiFi $NOM : eteint (le PC est sur son WiFi habituel)"
+    fi
     if [ "$(mosquitto_sub -h localhost -t lab/esp32/state/online -C 1 -W 3 2>/dev/null)" = 1 ]
-    then echo "Carte : connectee"; else echo "Carte : hors ligne"; fi
-    echo "Appareils connectes au broker :"
-    ss -Htn state established '( sport = :8883 )' | awk '{print "  " $4}' | grep -v '127.0.0.1\|::1' || echo "  aucun" ;;
+    then echo "Carte : connectee au broker"; else echo "Carte : hors ligne"; fi
+    echo "Clients MQTT connectes (hors PC), un par ligne :"
+    ss -Htn state established '( sport = :8883 )' | awk '{split($4, a, ":"); print "  " a[1]}' \
+      | grep -v '127.0.0.1\|\[::1\]' | sort | uniq -c | awk '{print "  " $2 ($1 > 1 ? " (" $1 " connexions)" : "")}' | grep . || echo "  aucun" ;;
   *) echo "Usage : bash outils/wifi-demo.sh installer | on | off | etat"; exit 1 ;;
 esac
