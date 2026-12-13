@@ -2,10 +2,16 @@
 # Passe le broker en TLS (port 8883, le port 1883 est ferme), change les trois mots de passe
 # et limite les droits de chaque compte (outils/mosquitto.acl).
 # A lancer SANS sudo (il le demande lui-meme) : bash outils/activer-tls.sh
-# Peut etre relance, par exemple si l'IP du PC change : l'autorite (CA) est conservee.
+# Si l'IP du PC change : bash outils/activer-tls.sh --certificat
+# refait seulement le certificat du broker, sans toucher aux mots de passe ni a la CA.
 set -euo pipefail
 umask 077
 
+case "${1:-}" in
+  "") TOUT=1 ;;
+  --certificat) TOUT=0 ;;
+  *) echo "Usage : bash outils/activer-tls.sh [--certificat]"; exit 1 ;;
+esac
 [ "$(id -u)" -ne 0 ] || { echo "Lance ce script sans sudo."; exit 1; }
 PROJET="$(cd "$(dirname "$0")/.." && pwd)"
 SECRETS="$PROJET/include/secrets.h"
@@ -20,16 +26,20 @@ IP="$(sed -nE 's/^ *#define +BROKER_ADDR +([0-9]+) *, *([0-9]+) *, *([0-9]+) *, 
 [ -n "$IP" ] || { echo "BROKER_ADDR est introuvable dans secrets.h"; exit 1; }
 ip -4 -o addr | grep -qF " $IP/" || { echo "Ce PC n'a pas l'adresse $IP : corrige BROKER_ADDR dans secrets.h"; exit 1; }
 
-echo "Choisis un NOUVEAU mot de passe pour le telephone (12 caracteres minimum)."
-echo "Note-le : il ne sera pas affiche."
-while :; do
-  read -rsp "Mot de passe : " MDP_TEL; echo
-  read -rsp "Encore une fois : " MDP_TEL2; echo
-  if [ "$MDP_TEL" != "$MDP_TEL2" ]; then echo "Les deux sont differents, recommence."
-  elif [ "${#MDP_TEL}" -lt 12 ]; then echo "Trop court."
-  elif [[ ! "$MDP_TEL" =~ ^[A-Za-z0-9._+=@%-]+$ ]]; then echo "Utilise des lettres sans accent, des chiffres et . _ + = @ % -"
-  else break; fi
-done
+if [ "$TOUT" = 1 ]; then
+  echo "Choisis un NOUVEAU mot de passe pour le telephone (12 caracteres minimum)."
+  echo "Note-le : il ne sera pas affiche."
+  while :; do
+    read -rsp "Mot de passe : " MDP_TEL; echo
+    read -rsp "Encore une fois : " MDP_TEL2; echo
+    if [ "$MDP_TEL" != "$MDP_TEL2" ]; then echo "Les deux sont differents, recommence."
+    elif [ "${#MDP_TEL}" -lt 12 ]; then echo "Trop court."
+    elif [[ ! "$MDP_TEL" =~ ^[A-Za-z0-9._+=@%-]+$ ]]; then echo "Utilise des lettres sans accent, des chiffres et . _ + = @ % -"
+    else break; fi
+  done
+else
+  [ -f "$CA/ca.key" ] && [ -f "$CLIENTS/mosquitto_pub" ] || { echo "Lance d'abord le script sans option."; exit 1; }
+fi
 sudo -v
 
 MDP_CARTE="$(openssl rand -hex 16)"
@@ -50,13 +60,14 @@ cat > "$TMP/ext" <<EOF
 basicConstraints=critical,CA:FALSE
 keyUsage=critical,digitalSignature
 extendedKeyUsage=serverAuth
-subjectAltName=DNS:$NOM,DNS:localhost,IP:127.0.0.1,IP:$IP
+subjectAltName=DNS:$NOM,DNS:localhost,IP:127.0.0.1,IP:10.42.0.1,IP:$IP
 EOF
 openssl x509 -req -in "$TMP/broker.csr" -CA "$CA/ca.crt" -CAkey "$CA/ca.key" -set_serial "0x$(openssl rand -hex 8)" \
   -days 825 -sha256 -extfile "$TMP/ext" -out "$TMP/broker.crt" 2>/dev/null
 openssl verify -CAfile "$CA/ca.crt" "$TMP/broker.crt" >/dev/null
 
 # 2. Broker
+if [ "$TOUT" = 1 ]; then
 printf 'esp32:%s\npc:%s\ntelephone:%s\n' "$MDP_CARTE" "$MDP_PC" "$MDP_TEL" > "$TMP/passwd"
 mosquitto_passwd -U "$TMP/passwd"          # remplace les mots de passe par leur empreinte
 cat > "$TMP/lab.conf" <<EOF
@@ -72,6 +83,10 @@ mkdir "$TMP/clients"
 for f in mosquitto_pub mosquitto_sub; do
   printf -- '-p 8883\n--cafile %s\n-u pc\n-P %s\n' "$CA/ca.crt" "$MDP_PC" > "$TMP/clients/$f"
 done
+else
+  mkdir "$TMP/clients"
+  cp "$CLIENTS/mosquitto_pub" "$TMP/clients/"
+fi
 
 FICHIERS=("$CONF" "$MOSQ/passwd" "$MOSQ/acl" "$MOSQ/certs/broker.key" "$MOSQ/certs/broker.crt")
 for f in "${FICHIERS[@]}"; do [ ! -f "$f" ] || sudo cp -p "$f" "$f.avant-tls"; done
@@ -81,15 +96,20 @@ annuler() {
   sudo systemctl restart mosquitto
   exit 1
 }
-{ sudo install -o root -g mosquitto -m 640 "$TMP/passwd"              "$MOSQ/passwd" &&
+installer_comptes() {
+  sudo install -o root -g mosquitto -m 640 "$TMP/passwd"                  "$MOSQ/passwd" &&
   sudo install -o root -g mosquitto -m 640 "$PROJET/outils/mosquitto.acl" "$MOSQ/acl" &&
-  sudo install -o root -g mosquitto -m 640 "$TMP/broker.key"          "$MOSQ/certs/broker.key" &&
-  sudo install -o root -g root      -m 644 "$TMP/broker.crt"          "$MOSQ/certs/broker.crt" &&
-  sudo install -o root -g root      -m 644 "$TMP/lab.conf"            "$CONF" &&
+  sudo install -o root -g root      -m 644 "$TMP/lab.conf"                "$CONF"
+}
+{ { [ "$TOUT" = 0 ] || installer_comptes; } &&
+  sudo install -o root -g mosquitto -m 640 "$TMP/broker.key" "$MOSQ/certs/broker.key" &&
+  sudo install -o root -g root      -m 644 "$TMP/broker.crt" "$MOSQ/certs/broker.crt" &&
   sudo systemctl restart mosquitto && sleep 1; } || annuler
 # Vraie connexion de test : certificat, nom, mot de passe
 XDG_CONFIG_HOME="$TMP/clients" mosquitto_pub -h "$IP" -t lab/esp32/cmd/test-tls -n || annuler
 for f in "${FICHIERS[@]}"; do sudo rm -f "$f.avant-tls"; done
+
+if [ "$TOUT" = 0 ]; then echo "OK : certificat du broker renouvele pour $IP."; exit 0; fi
 
 # 3. PC
 cp "$TMP/clients/mosquitto_pub" "$TMP/clients/mosquitto_sub" "$CLIENTS/"

@@ -84,10 +84,21 @@ sans pouvoir falsifier un état. La clé privée de l'autorité (`~/.config/mqtt
 Le chemin jusque-là : [version en clair](docs/01-version-en-clair.md), puis
 [mots de passe](docs/02-mots-de-passe.md).
 
+## Démo hors de chez soi
+
+Le PC crée son propre WiFi, `alarme-lab`, avec une adresse fixe (`10.42.0.1`). Ni box ni Internet nécessaires.
+
+```sh
+bash outils/wifi-demo.sh installer   # une seule fois, puis Upload
+bash outils/wifi-demo.sh on          # allume le WiFi et affiche son mot de passe
+bash outils/wifi-demo.sh etat        # la carte et les appareils connectés
+bash outils/wifi-demo.sh off         # revient au WiFi habituel
+```
+
 ## Limites
 
-- Le PC doit garder la même IP (bail DHCP statique dans la box). Si elle change : corriger
-  `BROKER_ADDR` dans `secrets.h`, relancer le script, puis Upload.
+- Sans le WiFi de démo, le PC doit garder la même IP. Si elle change : corriger `BROKER_ADDR` dans
+  `secrets.h`, lancer `bash outils/activer-tls.sh --certificat`, puis Upload.
 - La carte vérifie la signature et le nom du certificat, mais pas ses dates (elle n'a pas l'heure).
 - Les mots de passe sont lisibles dans la mémoire flash de la carte pour qui l'a en main.
 - Après une coupure de courant, la station redémarre désarmée, avec le seuil par défaut.
