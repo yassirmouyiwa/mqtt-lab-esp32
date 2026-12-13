@@ -1,3 +1,4 @@
 #pragma once
 
-bool connectWiFi();
+void wifiInit();
+bool wifiUpdate();   // non bloquant, true si connecte
