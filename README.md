@@ -99,6 +99,7 @@ bash outils/wifi-demo.sh off         # revient au WiFi habituel
 
 - Sans le WiFi de démo, le PC doit garder la même IP. Si elle change : corriger `BROKER_ADDR` dans
   `secrets.h`, lancer `bash outils/activer-tls.sh --certificat`, puis Upload.
+- Certificats RSA : certains téléphones refusent les certificats ECDSA (« OID is not RSA »).
 - La carte vérifie la signature et le nom du certificat, mais pas ses dates (elle n'a pas l'heure).
 - Les mots de passe sont lisibles dans la mémoire flash de la carte pour qui l'a en main.
 - Après une coupure de courant, la station redémarre désarmée, avec le seuil par défaut.
