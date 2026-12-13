@@ -98,7 +98,7 @@ Quelqu'un qui écoute sait donc si l'alarme est armée, et à quel moment elle s
 
 | Étape | Corrige | Ne corrige pas |
 |---|---|---|
-| 2. Comptes et mots de passe (`outils/securiser-mqtt.sh`) | Constats 1 et 2 | Le mot de passe passe **en clair** dans le paquet CONNECT |
+| 2. Comptes et mots de passe ([détails](02-mots-de-passe.md)) | Constats 1 et 2 | Le mot de passe passe **en clair** dans le paquet CONNECT |
 | 3. TLS (port 8883) | Constat 3, et protège le mot de passe | |
 
 ## Refaire la capture
