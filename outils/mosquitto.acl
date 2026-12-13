@@ -1,0 +1,21 @@
+# Droits de chaque compte. Tout ce qui n'est pas autorise ici est refuse.
+
+# La carte publie ses etats et recoit les commandes : elle ne peut pas en envoyer.
+user esp32
+topic read  lab/esp32/cmd/#
+topic write lab/esp32/state/#
+topic write lab/esp32/event
+topic write lab/esp32/distance
+topic write lab/esp32/ir
+topic write lab/esp32/uptime
+topic write lab/esp32/rssi
+topic write lab/esp32/heap
+
+# Le PC et le telephone lisent tout et commandent, sans pouvoir falsifier un etat.
+user pc
+topic read  lab/esp32/#
+topic write lab/esp32/cmd/#
+
+user telephone
+topic read  lab/esp32/#
+topic write lab/esp32/cmd/#

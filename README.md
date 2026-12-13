@@ -47,6 +47,7 @@ Un composant pas encore câblé se désactive dans
 
 ```sh
 cp include/secrets.h.example include/secrets.h   # puis WiFi et IP du PC
+bash outils/activer-tls.sh                       # broker : TLS, comptes et droits
 pio run -t upload && pio device monitor
 pio test -e native                               # tests de la logique, sans carte
 ```
@@ -74,8 +75,19 @@ mosquitto_pub -h localhost -t lab/esp32/cmd/alarm -m arm
 
 Ne publie pas les commandes avec `-r` : le broker les rejouerait à chaque reconnexion.
 
+## Sécurité
+
+Le broker n'accepte que TLS, sur le port 8883, avec un compte par client. `outils/mosquitto.acl` limite
+les droits : la carte publie ses états sans pouvoir envoyer de commande, le PC et le téléphone commandent
+sans pouvoir falsifier un état. La clé privée de l'autorité (`~/.config/mqtt-lab/ca.key`) reste sur le PC.
+
+Le chemin jusque-là : [version en clair](docs/01-version-en-clair.md), puis
+[mots de passe](docs/02-mots-de-passe.md).
+
 ## Limites
 
-- Sans authentification sur Mosquitto, n'importe qui sur le réseau peut désarmer l'alarme.
-  `bash outils/securiser-mqtt.sh` l'active (puis Upload) ; le trafic reste en clair (pas de TLS).
+- Le PC doit garder la même IP (bail DHCP statique dans la box). Si elle change : corriger
+  `BROKER_ADDR` dans `secrets.h`, relancer le script, puis Upload.
+- La carte vérifie la signature et le nom du certificat, mais pas ses dates (elle n'a pas l'heure).
+- Les mots de passe sont lisibles dans la mémoire flash de la carte pour qui l'a en main.
 - Après une coupure de courant, la station redémarre désarmée, avec le seuil par défaut.
