@@ -1,5 +1,4 @@
 .pio/
 .vscode/
 include/secrets.h
-docs/*.pptx
-docs/.~lock*
+*.pptx
