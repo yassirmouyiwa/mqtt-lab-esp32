@@ -81,8 +81,10 @@ Le broker n'accepte que TLS, sur le port 8883, avec un compte par client. `outil
 les droits : la carte publie ses états sans pouvoir envoyer de commande, le PC et le téléphone commandent
 sans pouvoir falsifier un état. La clé privée de l'autorité (`~/.config/mqtt-lab/ca.key`) reste sur le PC.
 
-Le chemin jusque-là : [version en clair](docs/01-version-en-clair.md), puis
-[mots de passe](docs/02-mots-de-passe.md), puis [TLS](docs/03-tls.md).
+Le chemin jusque-là, captures Wireshark à l'appui :
+[version en clair](https://cyber-yassir.com/projects/iot/alarme-mqtt/mqtt-en-clair/), puis
+[mots de passe](https://cyber-yassir.com/projects/iot/alarme-mqtt/mots-de-passe/), puis
+[TLS](https://cyber-yassir.com/projects/iot/alarme-mqtt/tls/).
 
 ## Démo hors de chez soi
 
