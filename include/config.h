@@ -15,7 +15,6 @@
 // ---------- Broches (ESP32-S3) ----------
 // Toutes du meme cote de la carte : l'autre cote est inaccessible sur la plaque.
 // A eviter : 0/3/45/46 (demarrage), 19/20 (USB), 26-37 (flash/PSRAM), 43/44 (Serial)
-const uint8_t PIN_LED_CMD    = 5;    // LED pilotee par MQTT
 const uint8_t PIN_LED_VERTE  = 14;
 const uint8_t PIN_LED_JAUNE  = 12;
 const uint8_t PIN_LED_ROUGE  = 13;

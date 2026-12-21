@@ -9,7 +9,7 @@
 #include "station.h"
 
 // ---------- Journal (Serial) ----------
-// 1 = erreurs | 2 = + evenements (connexion, commandes, LED) | 3 = + telemetrie
+// 1 = erreurs | 2 = + evenements (connexion, commandes) | 3 = + telemetrie
 #define LOG_LEVEL 2
 
 static void logLine(int level, const char* tag, const char* fmt, ...) {
@@ -45,8 +45,6 @@ const uint16_t  BROKER_PORT = 8883;       // MQTT dans TLS
 // Nom attendu dans le certificat. Il n'est pas resolu : la connexion se fait par l'IP.
 static const char* BROKER_NAME = "mqtt-lab";
 
-static const char*   TOPIC_CMD_LED   = "lab/esp32/cmd/led";
-static const char*   TOPIC_STATE_LED = "lab/esp32/state/led";
 static const char*   TOPIC_CMD_ALL       = "lab/esp32/cmd/#";
 static const char*   TOPIC_CMD_ALARM     = "lab/esp32/cmd/alarm";
 static const char*   TOPIC_CMD_THRESHOLD = "lab/esp32/cmd/threshold";
@@ -54,26 +52,8 @@ static const char*   TOPIC_CMD_MESSAGE   = "lab/esp32/cmd/message";
 static const char*   TOPIC_ONLINE        = "lab/esp32/state/online";
 static const size_t  CMD_MAX_LEN     = 33;   // '\0' inclus : 2 lignes de LCD
 
-static bool ledOn = false;
-
 static WiFiClientSecure wiClient;
 static PubSubClient client(wiClient);
-
-// ---------- LED ----------
-static void setLed(bool on) {
-  ledOn = on;
-  digitalWrite(PIN_LED_CMD, on ? HIGH : LOW);
-}
-
-// Publie l'etat reel de la LED, en retained
-static void publishLedState() {
-  const char* s = ledOn ? "on" : "off";
-  if (client.publish(TOPIC_STATE_LED, s, true)) {
-    LOG_INFO("TX", "%s = %s (retained)", TOPIC_STATE_LED, s);
-  } else {
-    LOG_ERR("publish echoue : %s", TOPIC_STATE_LED);
-  }
-}
 
 // ---------- Reception ----------
 static void onMessage(char* topic, byte* payload, unsigned int length) {
@@ -99,22 +79,7 @@ static void onMessage(char* topic, byte* payload, unsigned int length) {
     stationCmdMessage(buf);
     return;
   }
-  if (strcmp(topic, TOPIC_CMD_LED) != 0) {
-    LOG_ERR("topic inconnu : %s", topic);
-    return;
-  }
-
-  if (strcmp(buf, "on") == 0) {
-    setLed(true);
-  } else if (strcmp(buf, "off") == 0) {
-    setLed(false);
-  } else {
-    LOG_ERR("commande LED inconnue : \"%s\"", buf);
-    return;
-  }
-
-  LOG_INFO("LED", "%s", ledOn ? "ON" : "OFF");
-  publishLedState();   // ATTENTION : apres cet appel, topic et payload ne sont plus fiables
+  LOG_ERR("topic inconnu : %s", topic);
 }
 
 // ---------- Connexion ----------
@@ -147,7 +112,6 @@ static bool connectBroker() {
 
   session++;
   client.publish(TOPIC_ONLINE, "1", true);
-  publishLedState();   // l'etat reel apres chaque (re)connexion
   return true;
 }
 
@@ -170,8 +134,6 @@ bool mqttPublish(const char* topic, const char* payload, bool retained) {
 }
 
 void mqttInit() {
-  pinMode(PIN_LED_CMD, OUTPUT);
-  setLed(false);                     // etat connu au demarrage
   wiClient.setTimeout(TCP_TIMEOUT_S);
   wiClient.setHandshakeTimeout(TLS_TIMEOUT_S);
   client.setServer(BROKER_IP, BROKER_PORT);

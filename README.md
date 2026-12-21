@@ -25,7 +25,7 @@ LED verte : désarmée. Jaune : armement (clignote) ou armée (fixe). Rouge clig
 
 | Composant | Branchement |
 |---|---|
-| LED | GPIO 5 (MQTT, bleue), 14 (verte), 12 (jaune), 13 (rouge) → résistance 220-330 Ω → LED → GND |
+| LED | GPIO 14 (verte), 12 (jaune), 13 (rouge) → résistance 220-330 Ω → LED → GND |
 | Joystick (optionnel, désactivé) | **+5V → 3V3** (pas 5 V), GND, VRx → 4, VRy → 7, SW → 6 |
 | HC-SR04 | VCC → **3V3**, GND, TRIG → 15, ECHO → 16 |
 | Module IR | VCC → 3V3, GND, OUT → 17 |
@@ -61,9 +61,8 @@ pio test -e native                               # tests de la logique, sans car
 | `cmd/alarm` | `arm`, `disarm` |
 | `cmd/threshold` | seuil en cm |
 | `cmd/message` | texte affiché 10 s sur le LCD (32 caractères, sans accents) |
-| `cmd/led` | `on`, `off` |
 | `state/alarm` (retained) | `disarmed`, `arming`, `armed`, `triggered` |
-| `state/threshold`, `state/led` (retained) | valeur courante |
+| `state/threshold` (retained) | valeur courante |
 | `state/online` (retained) | `1`, ou `0` publié par le broker si la carte disparaît |
 | `event` | `{"type":"intrusion","source":"distance","distance_cm":23}` |
 | `distance` (-1 = pas d'écho), `ir`, `uptime`, `rssi`, `heap` | télémétrie |
