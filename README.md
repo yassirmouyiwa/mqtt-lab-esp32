@@ -1,6 +1,8 @@
-# mqtt-lab-esp32
+# Alarme anti-intrusion connectée et sécurisée
 
-Station d'alarme connectée sur ESP32-S3 : détection par ultrason et infrarouge, écran LCD,
+Commande à distance d'un ESP32 par MQTT, protégée par TLS et des droits d'accès.
+
+Station sur ESP32-S3 : détection par ultrason et infrarouge, écran LCD,
 buzzer et LED, pilotable en MQTT. L'alarme continue de fonctionner sans WiFi ni broker.
 
 ## Utilisation
