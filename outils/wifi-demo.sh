@@ -13,7 +13,7 @@ PROJET="$(cd "$(dirname "$0")/.." && pwd)"
 SECRETS="$PROJET/include/secrets.h"
 SAUVE="${XDG_CONFIG_HOME:-$HOME/.config}/mqtt-lab/wifi-maison.txt"
 
-[ "$(id -u)" -ne 0 ] || { echo "Lance ce script sans sudo."; exit 1; }
+[ "$(id -u)" -ne 0 ] || { echo "Lancer ce script sans sudo."; exit 1; }
 
 existe() { nmcli -g NAME con show | grep -qxF "$NOM"; }
 carte_wifi() { nmcli -t -f DEVICE,TYPE dev | sed -n 's/:wifi$//p' | head -1; }
@@ -25,7 +25,7 @@ allumer() {
 }
 eteindre() {
   nmcli con down "$NOM" >/dev/null 2>&1 || true
-  nmcli dev connect "$(carte_wifi)" >/dev/null 2>&1 || echo "Choisis ton WiFi habituel dans le menu reseau."
+  nmcli dev connect "$(carte_wifi)" >/dev/null 2>&1 || echo "Choisir le WiFi habituel dans le menu reseau."
 }
 acces() {
   echo "WiFi         : $NOM"
@@ -35,7 +35,7 @@ acces() {
 case "${1:-}" in
   installer)
     [ -f "$SECRETS" ] || { echo "Il manque $SECRETS"; exit 1; }
-    grep -q '^#define MQTT_CA_CERT' "$SECRETS" || { echo "Lance d'abord : bash outils/activer-tls.sh"; exit 1; }
+    grep -q '^#define MQTT_CA_CERT' "$SECRETS" || { echo "Lancer d'abord : bash outils/activer-tls.sh"; exit 1; }
     sudo -v
     if ! existe; then
       nmcli con add type wifi ifname "$(carte_wifi)" con-name "$NOM" autoconnect no ssid "$NOM" \
@@ -64,7 +64,7 @@ case "${1:-}" in
     echo; acces; echo
     echo "Maintenant : Upload sur la carte, puis  bash outils/wifi-demo.sh etat" ;;
   on)
-    existe || { echo "Lance d'abord : bash outils/wifi-demo.sh installer"; exit 1; }
+    existe || { echo "Lancer d'abord : bash outils/wifi-demo.sh installer"; exit 1; }
     allumer || { echo "Le WiFi ne demarre pas."; exit 1; }
     systemctl is-active -q mosquitto || echo "Le broker est arrete : sudo systemctl start mosquitto"
     acces ;;

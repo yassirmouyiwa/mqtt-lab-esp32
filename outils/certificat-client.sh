@@ -10,7 +10,7 @@ NOM="${1:-}"
 [[ "$NOM" =~ ^[a-z0-9-]+$ ]] || { echo "Usage : bash outils/certificat-client.sh telephone"; exit 1; }
 CA="${XDG_CONFIG_HOME:-$HOME/.config}/mqtt-lab"
 OUT="$HOME/Downloads"
-[ -f "$CA/ca.key" ] || { echo "Lance d'abord : bash outils/activer-tls.sh"; exit 1; }
+[ -f "$CA/ca.key" ] || { echo "Lancer d'abord : bash outils/activer-tls.sh"; exit 1; }
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$TMP/$NOM.key" 2>/dev/null
@@ -25,5 +25,5 @@ install -m 644 "$TMP/$NOM.crt" "$OUT/$NOM.crt"
 install -m 600 "$TMP/$NOM.key" "$OUT/$NOM.key"
 echo "OK, dans $OUT :"
 echo "  $NOM.crt  -> Client certificate"
-echo "  $NOM.key  -> Client private key (secret : supprime-le du PC apres la copie)"
+echo "  $NOM.key  -> Client private key (secret : a supprimer du PC apres la copie)"
 echo "  mqtt-lab-ca.crt -> CA certificate"

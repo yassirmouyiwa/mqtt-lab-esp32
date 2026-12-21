@@ -21,7 +21,7 @@ LED verte : désarmée. Jaune : armement (clignote) ou armée (fixe). Rouge clig
 
 ## Câblage
 
-**Coupe l'alimentation pendant le câblage. Toutes les masses (GND) sont reliées ensemble.**
+**Couper l'alimentation pendant le câblage. Toutes les masses (GND) sont reliées ensemble.**
 
 | Composant | Branchement |
 |---|---|
@@ -36,7 +36,7 @@ LED verte : désarmée. Jaune : armement (clignote) ou armée (fixe). Rouge clig
 > que l'ESP32-S3 ne supporte pas : il faut alors un pont diviseur.
 > `ECHO ── 1 kΩ ──┬── GPIO 16` puis `┴── 2 kΩ ── GND` (toute paire de rapport 1:2 convient).
 
-Laisse le cavalier sur les 2 broches de l'autre côté du module : il alimente le rétroéclairage.
+Laisser le cavalier sur les 2 broches de l'autre côté du module : il alimente le rétroéclairage.
 Le contraste se règle avec la vis bleue au dos. Si le LCD n'est pas trouvé, le moniteur série
 indique sur quelles broches ses fils sont vus, à chaque changement.
 
@@ -73,7 +73,7 @@ mosquitto_sub -h localhost -v -t 'lab/esp32/#'
 mosquitto_pub -h localhost -t lab/esp32/cmd/alarm -m arm
 ```
 
-Ne publie pas les commandes avec `-r` : le broker les rejouerait à chaque reconnexion.
+Ne pas publier les commandes avec `-r` : le broker les rejouerait à chaque reconnexion.
 
 ## Sécurité
 

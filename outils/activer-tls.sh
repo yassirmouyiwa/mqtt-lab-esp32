@@ -15,7 +15,7 @@ case "${1:-}" in
   --certificat) TOUT=0 ;;
   *) echo "Usage : bash outils/activer-tls.sh [--certificat]"; exit 1 ;;
 esac
-[ "$(id -u)" -ne 0 ] || { echo "Lance ce script sans sudo."; exit 1; }
+[ "$(id -u)" -ne 0 ] || { echo "Lancer ce script sans sudo."; exit 1; }
 PROJET="$(cd "$(dirname "$0")/.." && pwd)"
 SECRETS="$PROJET/include/secrets.h"
 MOSQ=/etc/mosquitto
@@ -28,23 +28,23 @@ POUR_TEL="$HOME/Downloads/mqtt-lab-ca.crt" # copie publique, a installer sur le 
 [ -f "$SECRETS" ] || { echo "Il manque $SECRETS"; exit 1; }
 IP="$(sed -nE 's/^ *#define +BROKER_ADDR +([0-9]+) *, *([0-9]+) *, *([0-9]+) *, *([0-9]+).*/\1.\2.\3.\4/p' "$SECRETS")"
 [ -n "$IP" ] || { echo "BROKER_ADDR est introuvable dans secrets.h"; exit 1; }
-ip -4 -o addr | grep -qF " $IP/" || { echo "Ce PC n'a pas l'adresse $IP : corrige BROKER_ADDR dans secrets.h"; exit 1; }
+ip -4 -o addr | grep -qF " $IP/" || { echo "Ce PC n'a pas l'adresse $IP : corriger BROKER_ADDR dans secrets.h"; exit 1; }
 
 if [ "$TOUT" = 1 ]; then
-  echo "Choisis un NOUVEAU mot de passe pour le telephone (12 caracteres minimum)."
-  echo "Note-le : il ne sera pas affiche."
+  echo "Choisir un NOUVEAU mot de passe pour le telephone (12 caracteres minimum)."
+  echo "Le noter : il ne sera pas affiche."
   while :; do
     read -rsp "Mot de passe : " MDP_TEL; echo
     read -rsp "Encore une fois : " MDP_TEL2; echo
-    if [ "$MDP_TEL" != "$MDP_TEL2" ]; then echo "Les deux sont differents, recommence."
+    if [ "$MDP_TEL" != "$MDP_TEL2" ]; then echo "Les deux sont differents : recommencer."
     elif [ "${#MDP_TEL}" -lt 12 ]; then echo "Trop court."
-    elif [[ ! "$MDP_TEL" =~ ^[A-Za-z0-9._+=@%-]+$ ]]; then echo "Utilise des lettres sans accent, des chiffres et . _ + = @ % -"
+    elif [[ ! "$MDP_TEL" =~ ^[A-Za-z0-9._+=@%-]+$ ]]; then echo "Utiliser des lettres sans accent, des chiffres et . _ + = @ % -"
     else break; fi
   done
   MDP_CARTE="$(openssl rand -hex 16)"
   MDP_PC="$(openssl rand -hex 16)"
 else
-  [ -f "$CLIENTS/mosquitto_pub" ] || { echo "Lance d'abord le script sans option."; exit 1; }
+  [ -f "$CLIENTS/mosquitto_pub" ] || { echo "Lancer d'abord le script sans option."; exit 1; }
   MDP_CARTE="$(sed -nE 's/^ *#define +MQTT_PASS +"(.*)"/\1/p' "$SECRETS")"
   [ -n "$MDP_CARTE" ] || { echo "MQTT_PASS est introuvable dans secrets.h"; exit 1; }
 fi
@@ -100,7 +100,7 @@ fi
 FICHIERS=("$CONF" "$MOSQ/passwd" "$MOSQ/acl" "$MOSQ/certs/broker.key" "$MOSQ/certs/broker.crt")
 for f in "${FICHIERS[@]}"; do [ ! -f "$f" ] || sudo cp -p "$f" "$f.avant-tls"; done
 annuler() {
-  echo "Echec : je remets l'ancienne configuration."
+  echo "Echec : retour a l'ancienne configuration."
   for f in "${FICHIERS[@]}"; do [ ! -f "$f.avant-tls" ] || sudo mv "$f.avant-tls" "$f"; done
   if [ -f "$CA/ca.key.ancienne" ]; then
     mv "$CA/ca.key.ancienne" "$CA/ca.key"; mv "$CA/ca.crt.ancienne" "$CA/ca.crt"
@@ -146,8 +146,8 @@ if [ "$TOUT" = 1 ]; then
 else
   echo "OK : certificat du broker renouvele pour $IP."
 fi
-echo "1. Envoie le code sur la carte (Upload) : d'ici la, elle est hors ligne."
+echo "1. Envoyer le code sur la carte (Upload) : d'ici la, elle est hors ligne."
 if [ "$TOUT" = 1 ] || [ "$NOUVELLE_CA" = 1 ]; then
-  echo "2. Telephone : installe ce certificat (l'ancien ne marche plus) :"
+  echo "2. Telephone : installer ce certificat (l'ancien ne marche plus) :"
   echo "   $POUR_TEL"
 fi

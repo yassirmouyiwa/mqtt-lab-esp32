@@ -37,7 +37,7 @@ static bool          firstAttempt = true;
 static unsigned long session = 0;
 
 #if !defined(MQTT_USER) || !defined(MQTT_CA_CERT)
-#error "Identifiants ou certificat absents de secrets.h : lance d'abord bash outils/activer-tls.sh"
+#error "Identifiants ou certificat absents de secrets.h : lancer d'abord bash outils/activer-tls.sh"
 #endif
 
 const IPAddress BROKER_IP(BROKER_ADDR);   // defini dans secrets.h

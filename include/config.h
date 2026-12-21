@@ -2,7 +2,7 @@
 #include <stdint.h>
 
 // ---------- Materiel branche ----------
-// Mets 0 pour tout ce qui n'est pas encore cable : une entree en l'air donne
+// Mettre 0 pour tout ce qui n'est pas encore cable : une entree en l'air donne
 // des valeurs aleatoires (surtout le joystick).
 #define HAS_ULTRASON  1
 #define HAS_IR        1
