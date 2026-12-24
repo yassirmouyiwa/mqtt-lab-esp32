@@ -28,7 +28,6 @@ LED verte : désarmée. Jaune : armement (clignote) ou armée (fixe). Rouge clig
 | Composant | Branchement |
 |---|---|
 | LED | GPIO 14 (verte), 12 (jaune), 13 (rouge) → résistance 220-330 Ω → LED → GND |
-| Joystick (optionnel, désactivé) | **+5V → 3V3** (pas 5 V), GND, VRx → 4, VRy → 7, SW → 6 |
 | HC-SR04 | VCC → **3V3**, GND, TRIG → 15, ECHO → 16 |
 | Module IR | VCC → 3V3, GND, OUT → 17 |
 | Buzzer | + → résistance ~100-220 Ω → 18, − → GND |
@@ -43,7 +42,7 @@ Le contraste se règle avec la vis bleue au dos. Si le LCD n'est pas trouvé, le
 indique sur quelles broches ses fils sont vus, à chaque changement.
 
 Un composant pas encore câblé se désactive dans
-`include/config.h` (`HAS_JOYSTICK 0`, etc.), où se trouvent aussi toutes les broches.
+`include/config.h` (`HAS_BUZZER 0`, etc.), où se trouvent aussi toutes les broches.
 
 ## Installation
 

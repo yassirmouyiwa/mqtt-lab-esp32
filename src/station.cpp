@@ -1,10 +1,8 @@
 #include <Arduino.h>
-#include <WiFi.h>
 #include "alarm.h"
 #include "config.h"
 #include "display.h"
 #include "indicators.h"
-#include "joystick.h"
 #include "mqtt_lab.h"
 #include "sensors.h"
 #include "station.h"
@@ -12,7 +10,6 @@
 
 static const unsigned long MEASURE_INTERVAL_MS = 100;   // > 60 ms : evite l'echo precedent
 static const unsigned long DISPLAY_INTERVAL_MS = 200;
-static const int THRESHOLD_STEP = 5;
 static const unsigned long MESSAGE_DURATION_MS = 10000;
 
 static const char* TOPIC_STATE_ALARM     = "lab/esp32/state/alarm";
@@ -21,7 +18,7 @@ static const char* TOPIC_EVENT           = "lab/esp32/event";
 static const char* TOPIC_DISTANCE        = "lab/esp32/distance";
 static const char* TOPIC_IR              = "lab/esp32/ir";
 
-enum Page { PAGE_ALARM, PAGE_NETWORK, PAGE_MESSAGE, PAGE_COUNT };
+enum Page { PAGE_ALARM, PAGE_MESSAGE };
 
 static Alarm alarmLogic;
 static int   distanceCm = -1;
@@ -59,22 +56,6 @@ void stationCmdMessage(const char* text) {
   messageSince = millis();
 }
 
-// ---------- Joystick ----------
-static void handleJoystick() {
-  switch (joystickPoll()) {
-    case JoyEvent::Click:
-      if (alarmLogic.state() == AlarmState::Disarmed) alarmLogic.arm(millis());
-      else alarmLogic.disarm();
-      page = PAGE_ALARM;
-      break;
-    case JoyEvent::Right: page = (page + 1) % PAGE_COUNT; break;
-    case JoyEvent::Left:  page = (page + PAGE_COUNT - 1) % PAGE_COUNT; break;
-    case JoyEvent::Up:    alarmLogic.setThreshold(alarmLogic.threshold() + THRESHOLD_STEP); break;
-    case JoyEvent::Down:  alarmLogic.setThreshold(alarmLogic.threshold() - THRESHOLD_STEP); break;
-    case JoyEvent::None:  break;
-  }
-}
-
 // ---------- LCD ----------
 static void refreshDisplay() {
   char l1[40], l2[40];
@@ -88,22 +69,10 @@ static void refreshDisplay() {
     return;
   }
 
-#if !HAS_JOYSTICK
-  // Pas de joystick pour revenir en arriere : le message s'efface tout seul
+  // Le message s'efface tout seul apres 10 s
   if (page == PAGE_MESSAGE && millis() - messageSince >= MESSAGE_DURATION_MS) page = PAGE_ALARM;
-#endif
 
   switch (page) {
-    case PAGE_NETWORK:
-      if (WiFi.status() == WL_CONNECTED) {
-        snprintf(l1, sizeof(l1), "%s", WiFi.localIP().toString().c_str());
-        snprintf(l2, sizeof(l2), "MQTT:%s %ddBm", mqttConnected() ? "OK" : "--", (int)WiFi.RSSI());
-      } else {
-        snprintf(l1, sizeof(l1), "WiFi deconnecte");
-        snprintf(l2, sizeof(l2), "MQTT:--");
-      }
-      break;
-
     case PAGE_MESSAGE:
       snprintf(l1, sizeof(l1), "%.16s", message);
       snprintf(l2, sizeof(l2), "%s", strlen(message) > 16 ? message + 16 : "");
@@ -172,15 +141,12 @@ static void publishChanges() {
 // ---------- API publique ----------
 void stationInit() {
   sensorsInit();
-  joystickInit();
   indicatorsInit();
   displayInit();
   displayShow("Station MQTT", "Demarrage...");
 }
 
 void stationUpdate() {
-  handleJoystick();
-
   if (due(lastMeasure, MEASURE_INTERVAL_MS)) {
     distanceCm = readDistanceCm();
     irDetected = readIrDetected();
